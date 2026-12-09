@@ -1,5 +1,5 @@
-#include "src/so.hpp"
-#include "src/processo.hpp"
+#include "so.hpp"
+#include "processo.hpp"
 #include <iostream>
 #include <vector>
 #include <cstdint>

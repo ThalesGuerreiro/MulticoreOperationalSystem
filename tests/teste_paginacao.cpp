@@ -1,5 +1,5 @@
-#include "../src/gerenciador_blocos.hpp"
-#include "../src/memory.hpp"
+#include "gerenciador_blocos.hpp"
+#include "memory.hpp"
 #include <array>
 #include <iostream>
 
