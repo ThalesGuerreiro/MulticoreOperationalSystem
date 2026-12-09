@@ -24,6 +24,11 @@ struct PCB {
     std::size_t estimativaDuracao;
     std::size_t instrucoesExecutadas;
 
+    std::size_t primeiroInicio;
+    std::size_t instanteTermino;
+    std::size_t tempoEspera;
+    std::size_t inicioEspera;
+
     std::size_t baseMemoria;
     std::size_t limiteMemoria;
 
@@ -76,6 +81,18 @@ public:
 
     const std::vector<uint16_t>& getInstrucoes() const;
     const std::vector<uint16_t>& getDadosIniciais() const;
+
+    std::size_t getPrimeiroInicio() const;
+    void setPrimeiroInicio(std::size_t instante);
+
+    std::size_t getInstanteTermino() const;
+    void setInstanteTermino(std::size_t instante);
+
+    std::size_t getTempoEspera() const;
+    void adicionarTempoEspera(std::size_t tempo);
+
+    std::size_t getInicioEspera() const;
+    void setInicioEspera(std::size_t instante);
 };
 
 #endif

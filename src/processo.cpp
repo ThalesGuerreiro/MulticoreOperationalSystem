@@ -22,6 +22,10 @@ Processo::Processo(
     pcb.tempoChegada = tempoChegada;
     pcb.estimativaDuracao = instrucoes.size();
     pcb.instrucoesExecutadas = 0;
+    pcb.primeiroInicio = 0;
+    pcb.instanteTermino = 0;
+    pcb.tempoEspera = 0;
+    pcb.inicioEspera = 0;
 
     pcb.baseMemoria = 0;
     pcb.limiteMemoria = 0;
@@ -109,4 +113,36 @@ const std::vector<uint16_t>& Processo::getInstrucoes() const {
 
 const std::vector<uint16_t>& Processo::getDadosIniciais() const {
     return dadosIniciais;
+}
+
+std::size_t Processo::getPrimeiroInicio() const {
+    return pcb.primeiroInicio;
+}
+
+void Processo::setPrimeiroInicio(std::size_t instante) {
+    pcb.primeiroInicio = instante;
+}
+
+std::size_t Processo::getInstanteTermino() const {
+    return pcb.instanteTermino;
+}
+
+void Processo::setInstanteTermino(std::size_t instante) {
+    pcb.instanteTermino = instante;
+}
+
+std::size_t Processo::getTempoEspera() const {
+    return pcb.tempoEspera;
+}
+
+void Processo::adicionarTempoEspera(std::size_t tempo) {
+    pcb.tempoEspera += tempo;
+}
+
+std::size_t Processo::getInicioEspera() const {
+    return pcb.inicioEspera;
+}
+
+void Processo::setInicioEspera(std::size_t instante) {
+    pcb.inicioEspera = instante;
 }

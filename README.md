@@ -1,158 +1,147 @@
-# Simulador RISC 16-bits com Processamento Batch
-[![Linguagem](https://img.shields.io/badge/Linguagem-C%2B%2B-blue)]()
+# Simulador RISC 16-bits com Processamento Multicore
 
-**NOTA (Júlia): cada equipe faz seu componente e modificações, na própria branch, quem modificará a main (unificar as branch's) será a INTEGRAÇÃO.
+Projeto individual desenvolvido para a disciplina de Sistemas Operacionais. Consiste em um simulador de arquitetura RISC de 16 bits, expandido para oferecer execução multicore, gerenciamento de processos, escalonamento e gerenciamento de memória com paginação.
 
-**NOTA (Júlia): estarei modificando o README e os pdf's na branch main. No grupo dos capitães, há o link do Overleaf dos documentos: Manual de Assembly e Relatório
+## Funcionalidades
 
+- **Arquitetura RISC 16-bits:** conjunto de instruções com operações aritméticas, lógicas, transferência de dados e controle de fluxo.
+- **Processamento multicore:** execução de processos em múltiplos núcleos, cada um com sua própria CPU e contexto de execução.
+- **Gerenciamento de processos:** controle de estados, identificação por PID e salvamento/restauração de contexto.
+- **Escalonamento:** implementação das políticas FCFS, SJN, Round Robin e Prioridade.
+- **Gerenciamento de memória:** divisão da memória em partições destinadas aos processos.
+- **Paginação sob demanda:** divisão dos processos em blocos, com quatro quadros físicos compartilhados entre os processos.
+- **Substituição de blocos:** implementação das políticas FIFO e LRU.
+- **Write-back:** gravação de blocos modificados no armazenamento de apoio antes da substituição.
+- **Métricas de memória:** contabilização de hits, misses, page-ins, page-outs, acessos à RAM e custos simulados de I/O.
+- **Métricas de desempenho:** cálculo de tempo médio de espera, tempo médio de retorno, utilização média da CPU, eficiência por núcleo e throughput global.
+- **Registro de resultados:** geração automática de arquivos de log com as métricas de desempenho dos experimentos.
 
-**NOTA (Júlia): caso precise deixar alguma observação para outra equipe, favor deixar aqui NOTA(seu nome) e ou pedir para seu representante enviar no grupo dos capitães.
+## Arquitetura
 
-Este projeto implementa um simulador computacional desenvolvido para a disciplina de Sistemas Operacionais. O objetivo é construir a base de um ecossistema computacional completo, operando inicialmente sob o paradigma de **processamento em lote (batch)**, similar aos primeiros sistemas computacionais da história.
+O simulador utiliza uma RAM de 65.536 palavras de 16 bits, com uma área inicial de 512 posições reservada ao Sistema Operacional.
 
-A máquina simulada possui uma arquitetura **RISC (Reduced Instruction Set Computer)** com palavras de **16 bits** e segue o paradigma **Load/Store**, onde operações lógicas e aritméticas ocorrem exclusivamente entre registradores, separando o acesso à memória do processamento dos dados.
+A memória destinada aos processos é organizada em partições de 4.096 palavras. Cada partição é dividida em 16 blocos de 256 palavras.
 
+O gerenciamento de blocos utiliza quatro quadros físicos compartilhados entre os processos. Quando um bloco solicitado não está residente, o gerenciador seleciona um quadro livre ou substitui um bloco conforme a política configurada.
 
+O conteúdo dos processos é mantido em um armazenamento de apoio simulado em memória. Os blocos são carregados para os quadros físicos conforme a necessidade de acesso.
 
-## Estrutura de Arquivos (Favor segui-la)
+Cada núcleo possui uma CPU independente. Os núcleos compartilham o mesmo gerenciador de blocos e, consequentemente, os quadros físicos.
 
-A separação modular do código foi realizada para atender aos requisitos de encapsulamento do projeto:
-text
+## Conjunto de Instruções
 
-```
+| Instrução | Opcode | Descrição |
+|---|---|---|
+| LOAD | `0x1` | Carrega um dado da memória para um registrador |
+| ADD | `0x2` | Soma valores de registradores |
+| STORE | `0x3` | Armazena um registrador na memória |
+| SUB | `0x4` | Subtrai valores de registradores |
+| AND | `0x5` | Operação lógica AND |
+| OR | `0x6` | Operação lógica OR |
+| BEQ | `0x7` | Desvio condicional |
+| JUMP | `0x8` | Desvio incondicional |
+| HALT | `0xF` | Finaliza a execução do processo |
+
+## Estrutura do Projeto
+
+```text
 .
-├── main.cpp                # Ponto de entrada (equipe Integração)
-├──── memory/...            # Pasta componente MEMÓRIA
-├──── cpu/...               # Pasta componente CPU 
-└──── loader/...            # Pasta componente CLOCK-LOADER 
-
+├── include/
+│   ├── cpu.hpp
+│   ├── defines.hpp
+│   ├── escalonador.hpp
+│   ├── gerenciador_blocos.hpp
+│   ├── gerenciador_memoria.hpp
+│   ├── memory.hpp
+│   ├── nucleo.hpp
+│   ├── processo.hpp
+│   └── so.hpp
+├── src/
+│   ├── cpu.cpp
+│   ├── escalonador.cpp
+│   ├── gerenciador_blocos.cpp
+│   ├── gerenciador_memoria.cpp
+│   ├── memory.cpp
+│   ├── nucleo.cpp
+│   ├── processo.cpp
+│   └── so.cpp
+├── tests/
+│   ├── teste_blocos.cpp
+│   └── teste_paginacao.cpp
+├── main.cpp
+├── Makefile
+├── README.md
+└── .gitignore
 ```
 
-## Colaboradores
+A pasta `logs/` é criada automaticamente durante a execução do simulador para armazenar os resultados dos experimentos.
 
-[![Contributors](https://contrib.rocks/image?repo=msjujubr/OperationalSystem)](https://github.com/msjujubr/OperationalSystem/graphs/contributors)
+## Compilação e Execução
 
+### Pré-requisitos
 
-# DESCONSIDERAR RESTANTE DO README E SCRIPTS EXISTENTES NA BRANCH MAIN
+- Compilador C++ com suporte ao C++17, como GCC ou Clang.
+- GNU Make para utilizar o Makefile no Linux.
 
-## Arquitetura do Sistema
+### Windows (PowerShell)
 
-O simulador é composto por 4 módulos principais, que se comunicam através de interfaces bem definidas, respeitando o isolamento dos barramentos físicos.
+Na raiz do projeto, execute:
 
-| Módulo | Arquivo(s) | Responsabilidade |
-| :--- | :--- | :--- |
-| **Definições** | `defines.hpp` | Constantes globais, `Opcodes` e tamanhos da memória. |
-| **Memória (RAM/Disco)** | `memory.hpp` / `memory.cpp` | Interface mediadora para leitura/escrita na RAM (com trava de segurança) e simulação de I/O (Disco). |
-| **CPU** | `cpu.hpp` / `cpu.cpp` | Contém a ULA, os Registradores, o Program Counter (PC) e a Unidade de Controle (ciclo Fetch-Decode-Execute). |
-| **Sistema Operacional** | `so.hpp` / `so.cpp` | Gerenciador de Lote (*Loader*), responsável por carregar os Jobs na RAM, resetar o contexto e executar a fila de tarefas. |
-
-- **Execução Bare-Metal**: A CPU executa instruções diretamente sobre a RAM, sem a intervenção de sistemas operacionais complexos.
-- **Trava de Segurança (Kernel Protection)**: Os primeiros 512 endereços da memória são reservados para o "Sistema Operacional" (SO), gerando uma exceção (`SEGFAULT`) caso um job de usuário tente acessá-los.
-- **Simulação de I/O**: Acesso ao disco possui penalidade de 50 ciclos de clock por setor percorrido, simulando a latência de dispositivos mecânicos.
-- **Modularidade**: O código foi estritamente encapsulado em módulos (CPU, Memória, SO) para facilitar expansões futuras, como a implementação de *Cache* e *Pipeline*.
-
-### O Paradigma Load/Store
-Em arquiteturas RISC, as instruções matemáticas (`ADD`, `SUB`, `AND`, `OR`) nunca buscam dados diretamente na memória. Elas operam **apenas sobre registradores**. Portanto, para calcular `C = A + B`, o fluxo é:
-
-1. **LOAD** R0, A  *(Traz A da RAM para o registrador R0)*
-2. **LOAD** R1, B  *(Traz B da RAM para o registrador R1)*
-3. **ADD**  R2, R0, R1 *(Soma R0 e R1, salva em R2 - operação na ULA)*
-4. **STORE** R2, C *(Salva o resultado de R2 de volta na RAM)*
-5. **HALT** *(Finaliza)*
-
-
-
-## Conjunto de Instruções (ISA)
-
-A arquitetura suporta um conjunto mínimo de instruções de 16 bits. A decodificação é feita por mascaramento de bits:
-
-- **Bits 15–12**: Opcode (4 bits)
-- **Bits 11–8**: Registrador de Destino (ou fonte 1)
-- **Bits 7–4**: Registrador Fonte 2 (ou parte do endereço)
-- **Bits 3–0**: Registrador Fonte 3 (ou complemento do endereço)
-
-| Mnemônico | Opcode (Hex) | Categoria | Descrição |
-| :--- | :--- | :--- | :--- |
-| **LOAD** | `0x1` | Transferência | `R[Dest] = RAM[Endereço]` |
-| **STORE**| `0x3` | Transferência | `RAM[Endereço] = R[Dest]` |
-| **ADD**  | `0x2` | ULA (Matemática) | `R[Dest] = R[F1] + R[F2]` |
-| **SUB**  | `0x4` | ULA (Matemática) | `R[Dest] = R[F1] - R[F2]` |
-| **AND**  | `0x5` | ULA (Lógica) | `R[Dest] = R[F1] & R[F2]` |
-| **OR**   | `0x6` | ULA (Lógica) | `R[Dest] = R[F1] \| R[F2]` |
-| **BEQ**  | `0x7` | Controle de Fluxo | Se `R[Dest] == R[F1]`, salta para `Endereço` |
-| **JUMP** | `0x8` | Controle de Fluxo | Salto incondicional para `Endereço` |
-| **HALT** | `0xF` | Sistema | Finaliza a execução do Job atual |
-
-
-
-## Hierarquia e Custos (Clock)
-
-O simulador conta com um relógio global que mensura o tempo de execução de cada Job, aplicando penalidades realistas conforme o componente acessado:
-
-- **Acesso à RAM (Ler/EscreverMemoria)**: Custa **1 ciclo de clock**.
-- **Acesso ao Disco (LerDisco)**: Custa **50 ciclos de clock por setor** percorrido durante a busca sequencial.
-- **Operações na ULA (ADD, SUB, etc.)**: Não custam ciclos de clock adicionais, pois ocorrem internamente na CPU no mesmo ciclo da instrução (modelo didático simplificado).
-
-
-## Segurança e Trava do Kernel
-
-Para simular a proteção de memória, a constante `OS_RESERVED_MEM = 512` define a área reservada para o Sistema Operacional (endereços **0 a 511**).
-
-As funções `LerMemoria` e `EscreverMemoria` possuem uma verificação rígida:
-```cpp
-if (endereco < OS_RESERVED_MEM) {
-    throw runtime_error("SEGFAULT: Tentativa de acesso em area restrita do SO!");
-}
+```powershell
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude main.cpp src/cpu.cpp src/memory.cpp src/so.cpp src/processo.cpp src/nucleo.cpp src/escalonador.cpp src/gerenciador_memoria.cpp src/gerenciador_blocos.cpp -o simulador.exe
 ```
 
-Qualquer tentativa de um Job de usuário ler ou escrever nessas posições resulta em uma interrupção crítica e a execução do Job é abortada.
+Execute o simulador:
 
-## Como Compilar e Executar
-Pré-requisitos
-
-    Compilador C++ com suporte a C++11 ou superior (g++, clang++, etc.).
-
-### Compilação
-
-Navegue até o diretório do projeto e compile todos os arquivos .cpp simultaneamente:
-bash
-
-```
-g++ -std=c++11 -Wall main.cpp cpu.cpp memory.cpp so.cpp -o simulador
+```powershell
+.\simulador.exe
 ```
 
-### Execução
+### Linux
 
-Após compilar, execute o binário gerado:
-bash
+Com o compilador GCC e o GNU Make instalados, execute na raiz do projeto:
 
+```bash
+make
 ```
-./simulador
-```
- 
-### Exemplo de Saída Esperada
 
-Ao executar, o terminal exibirá o carregamento do Job 1 (soma), o estado final da CPU, as estatísticas de desempenho e, em seguida, o teste da trava de segurança (Job 2), que gerará uma exceção.
-text
+Execute o simulador:
 
+```bash
+./simulador.exe
 ```
-===================================================
-[SIMULADOR RISC 16-BITS] - EXECUCAO EM LOTE
-===================================================
-Carregando Job 1: soma_simples.txt...
-Execucao finalizada (HALT encontrado).
---- ESTADO DA CPU ---
-PC: 0x0205   IR: 0xF000
-Registradores Gerais:
-R0: 0x0005  R1: 0x0007  R2: 0x000C  R3: 0x0000
-...
---- ESTATISTICAS DO JOB ---
-Instrucoes Executadas: 5
-Acessos a Memoria (RAM): 10
-Acessos ao Disco (I/O): 0
-CLOCK TOTAL DESTE JOB: 10 ciclos
-===================================================
 
-Iniciando Job 2 (Simulando ataque ao Kernel)...
-[INTERRUPCAO GERADA PELO HARDWARE]: SEGFAULT: Tentativa de leitura em area restrita do SO!
+## Testes
+
+Os testes estão separados do programa principal e podem ser compilados individualmente.
+
+**Teste do gerenciamento de blocos:**
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude tests/teste_blocos.cpp src/gerenciador_blocos.cpp src/memory.cpp -o teste_blocos
+./teste_blocos
 ```
+
+**Teste de paginação:**
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude tests/teste_paginacao.cpp src/gerenciador_blocos.cpp src/memory.cpp -o teste_paginacao
+./teste_paginacao
+```
+
+## Métricas e Logs
+
+Durante a execução, o simulador apresenta métricas de memória e desempenho no terminal.
+
+Os arquivos de desempenho são gerados automaticamente na pasta `logs/`:
+
+- `experimento_1_nucleo.txt`: resultados da execução com um núcleo.
+- `experimento_2_nucleos.txt`: resultados da execução com dois núcleos.
+
+São registrados, entre outros indicadores, o tempo médio de espera, o tempo médio de retorno, a utilização da CPU, a distribuição de instruções por núcleo, o throughput global e a quantidade de processos concluídos.
+
+## Autor
+
+**Thales Guerreiro Lima Gomes de Castro**
+
+Projeto acadêmico desenvolvido individualmente para a disciplina de Sistemas Operacionais.

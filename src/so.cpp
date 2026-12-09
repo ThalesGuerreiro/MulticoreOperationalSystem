@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <exception>
 #include <stdexcept>
+#include <filesystem>
 
 void SistemaOperacional::carregarJob(const std::vector<uint16_t>& jobInstrucoes,
                                      const std::vector<uint16_t>& dadosIniciais) {
@@ -128,6 +129,17 @@ void SistemaOperacional::executarMulticore(
 
     escalonador.imprimirEstado();
     escalonador.imprimirMetricasMemoria();
+    escalonador.imprimirMetricasDesempenho();
+
+    std::filesystem::create_directories("logs");
+
+    std::string nomeArquivo = quantidadeNucleos == 1
+        ? "logs/experimento_1_nucleo.txt"
+        : "logs/experimento_2_nucleos.txt";
+
+    escalonador.salvarMetricasDesempenho(nomeArquivo);
+
+    std::cout << "Metricas salvas em: " << nomeArquivo << '\n';
 
     std::cout << "\n--- ESTATISTICAS MULTICORE ---" << std::endl;
     std::cout << "Instrucoes Executadas: " << instExecutadas << std::endl;

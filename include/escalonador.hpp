@@ -8,6 +8,7 @@
 #include <deque>
 #include <memory>
 #include <vector>
+#include <string>
 
 enum class PoliticaEscalonamento {
     FCFS,
@@ -29,6 +30,11 @@ private:
     std::deque<std::shared_ptr<Processo>> filaProntos;
     std::vector<std::size_t> ciclosQuantum;
 
+    std::vector<std::size_t> ciclosOcupados;
+    std::vector<std::size_t> ciclosOciosos;
+    std::vector<std::shared_ptr<Processo>> processosConcluidos;
+    std::vector<std::size_t> instrucoesPorNucleo;
+
     void admitirProcessos();
     void selecionarProcessos();
     std::shared_ptr<Processo> escolherProcesso();
@@ -49,6 +55,8 @@ public:
     std::size_t getRelogio() const;
     void imprimirEstado() const;
     void imprimirMetricasMemoria() const;
+    void imprimirMetricasDesempenho() const;
+    void salvarMetricasDesempenho(const std::string& caminho) const;
 };
 
 #endif
