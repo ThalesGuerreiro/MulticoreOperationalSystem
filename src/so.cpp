@@ -1,12 +1,26 @@
 #include "so.hpp"
+#include "escalonador.hpp"
+#include "processo.hpp"
 #include <iostream>
 #include <iomanip>
 #include <exception>
-
+#include <stdexcept>
 
 void SistemaOperacional::carregarJob(const std::vector<uint16_t>& jobInstrucoes,
                                      const std::vector<uint16_t>& dadosIniciais) {
-    uint16_t baseMemoria = OS_RESERVED_MEM;
+    const std::size_t baseMemoria = OS_RESERVED_MEM;
+
+    if (dadosIniciais.size() < 2) {
+    throw std::runtime_error("Job invalido: dados iniciais insuficientes!");
+    }
+
+    if (jobInstrucoes.empty()) {
+        throw std::runtime_error("Job invalido: programa sem instrucoes!");
+    }
+
+    if (jobInstrucoes.size() > TAM_RAM - baseMemoria) {
+        throw std::runtime_error("Job invalido: programa excede a RAM disponivel!");
+    }
 
     // Carrega as instruções do job na RAM (a partir do endereço base)
     for (size_t i = 0; i < jobInstrucoes.size(); i++) {
@@ -19,7 +33,7 @@ void SistemaOperacional::carregarJob(const std::vector<uint16_t>& jobInstrucoes,
     RAM[baseMemoria + 11] = dadosIniciais[1];
     RAM[baseMemoria + 12] = 0;   // Variável C (inicializada com 0)
 
-    cpu.setPC(baseMemoria);
+    cpu.setPC(static_cast<uint16_t>(baseMemoria));
 }
 
 void SistemaOperacional::executarJob(int idJob,
@@ -61,5 +75,65 @@ void SistemaOperacional::executarJob(int idJob,
     std::cout << "Acessos a Memoria (RAM): " << acessosMemoria << std::endl;
     std::cout << "Acessos ao Disco (I/O): " << acessosDisco << std::endl;
     std::cout << "CLOCK TOTAL DESTE JOB: " << clockGlobal << " ciclos" << std::endl;
+    std::cout << "===================================================\n" << std::endl;
+}
+
+void SistemaOperacional::executarMulticore(
+    const std::vector<std::shared_ptr<Processo>>& processos,
+    std::size_t quantidadeNucleos,
+    PoliticaEscalonamento politica,
+    std::size_t quantum,
+    PoliticaSubstituicao politicaMemoria) {
+
+    std::cout << "\n===================================================" << std::endl;
+    std::cout << "[SIMULADOR RISC 16-BITS] - EXECUCAO MULTICORE" << std::endl;
+    std::cout << "===================================================" << std::endl;
+
+    clockGlobal = 0;
+    instExecutadas = 0;
+    acessosMemoria = 0;
+    acessosDisco = 0;
+
+    Escalonador escalonador(
+        quantidadeNucleos,
+        politica,
+        quantum,
+        politicaMemoria
+    );
+
+    for (const auto& processo : processos) {
+        escalonador.adicionarProcesso(processo);
+    }
+
+    escalonador.executar();
+
+    std::cout << "\n--- RESULTADOS DOS PROCESSOS ---" << std::endl;
+
+    for (const auto& processo : processos) {
+        std::cout << "PID: " << processo->getPID()
+                << " | Nome: " << processo->getNome()
+                << " | Instrucoes: " << processo->getInstrucoesExecutadas()
+                << " | Resultado (R2): "
+                << processo->getContexto().R[2]
+                << " | Estado: ";
+
+        if (processo->getEstado() == EstadoProcesso::TERMINADO) {
+            std::cout << "TERMINADO";
+        } else {
+            std::cout << "NAO TERMINADO";
+        }
+
+        std::cout << std::endl;
+    }
+
+    escalonador.imprimirEstado();
+    escalonador.imprimirMetricasMemoria();
+
+    std::cout << "\n--- ESTATISTICAS MULTICORE ---" << std::endl;
+    std::cout << "Instrucoes Executadas: " << instExecutadas << std::endl;
+    std::cout << "Acessos a Memoria (RAM): " << acessosMemoria << std::endl;
+    std::cout << "Acessos ao Disco (I/O): " << acessosDisco << std::endl;
+    std::cout << "Ciclos do escalonador: " << escalonador.getRelogio() << std::endl;
+    std::cout << "Custo acumulado de memoria e I/O: " << clockGlobal << " ciclos" << std::endl;
     std::cout << "===================================================\n" << std::endl;
 }

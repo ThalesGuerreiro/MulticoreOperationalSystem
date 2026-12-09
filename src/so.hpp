@@ -2,6 +2,9 @@
 #define SO_HPP
 
 #include "cpu.hpp"
+#include "escalonador.hpp"
+#include "processo.hpp"
+#include <memory>
 #include <vector>
 #include <string>
 #include <cstdint>
@@ -30,6 +33,14 @@ public:
                      const std::string& nomeJob,
                      const std::vector<uint16_t>& inst,
                      const std::vector<uint16_t>& dados);
+
+    void executarMulticore(
+        const std::vector<std::shared_ptr<Processo>>& processos,
+        std::size_t quantidadeNucleos,
+        PoliticaEscalonamento politica,
+        std::size_t quantum = 1,
+        PoliticaSubstituicao politicaMemoria = PoliticaSubstituicao::FIFO
+    );
 };
 
 #endif 

@@ -21,7 +21,7 @@ extern int acessosDisco;
  * @return Valor armazenado no endereço
  * @throws std::runtime_error se endereço estiver na área reservada do SO
  */
-uint16_t LerMemoria(uint16_t endereco);
+uint16_t LerMemoria(std::size_t endereco);
 
 /**
  * EscreverMemoria - Interface mediadora de escrita da RAM
@@ -29,7 +29,7 @@ uint16_t LerMemoria(uint16_t endereco);
  * @param dado     Valor a ser armazenado
  * @throws std::runtime_error se endereço estiver na área reservada do SO
  */
-void EscreverMemoria(uint16_t endereco, uint16_t dado);
+void EscreverMemoria(std::size_t endereco, uint16_t dado);
 
 /**
  * LerDisco - Interface de Disco Simulado (Penalidade de I/O)
@@ -38,5 +38,7 @@ void EscreverMemoria(uint16_t endereco, uint16_t dado);
  * @return Índice onde o dado foi encontrado, ou -1 se não encontrado
  */
 int LerDisco(uint16_t dadoBuscado, const std::vector<uint16_t>& Disco);
+
+void RegistrarAcessoDisco();
 
 #endif 

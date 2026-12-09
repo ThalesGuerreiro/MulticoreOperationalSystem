@@ -1,33 +1,57 @@
 #include "src/so.hpp"
+#include "src/processo.hpp"
 #include <iostream>
 #include <vector>
 #include <cstdint>
+#include <memory>
 
 int main() {
     SistemaOperacional os;
 
-    // JOB 1: Soma simples (A + B = C)
-    // Endereços relativos ao Job: 10 (A), 11 (B), 12 (C)
-    std::vector<uint16_t> job1_instrucoes = {
-        0x100A, // LOAD R0, [10]   → R0 = A
-        0x110B, // LOAD R1, [11]   → R1 = B
-        0x2201, // ADD  R2, R0, R1 → R2 = A + B
-        0x320C, // STORE R2, [12]  → C = R2
-        0xF000  // HALT
+    std::vector<uint16_t> instrucoes = {
+        0x100A,
+        0x110B,
+        0x2201,
+        0x320C,
+        0xF000
     };
-    std::vector<uint16_t> job1_dados = {5, 7};   // A = 5, B = 7
 
-    os.executarJob(1, "log/soma_simples.txt", job1_instrucoes, job1_dados);
+    std::vector<uint16_t> dados1 = {5, 7};
+    std::vector<uint16_t> dados2 = {10, 20};
+    std::vector<uint16_t> dados3 = {3, 4};
 
-    // JOB 2: Demonstração da Trava de Segurança (SO)
-    // Tenta acessar um endereço na área reservada do SO (endereço 150 < 512)
-    std::cout << "Iniciando Job 2 (Simulando ataque ao Kernel)..." << std::endl;
+    os.executarJob(1, "log/soma_simples.txt", instrucoes, dados1);
+
+    std::cout << "Iniciando teste de protecao da memoria..." << std::endl;
+
     try {
-        // O endereço 150 está na área protegida [0, 511]
         LerMemoria(150);
     } catch (const std::exception& e) {
-        std::cout << "[INTERRUPCAO GERADA PELO HARDWARE]: " << e.what() << std::endl;
+        std::cout << "[INTERRUPCAO]: " << e.what() << std::endl;
     }
+
+    std::vector<uint16_t> instrucoesTeste = {
+    0x100A,
+    0x300C
+    };
+
+    instrucoesTeste.insert(instrucoesTeste.end(), 1100, 0x2111);
+
+    instrucoesTeste.push_back(0x120C);
+    instrucoesTeste.push_back(0xF000);
+
+    std::vector<std::shared_ptr<Processo>> processos = {
+        std::make_shared<Processo>(1, "Processo A", instrucoesTeste, std::vector<uint16_t>{111}, 1, 0),
+        std::make_shared<Processo>(2, "Processo B", instrucoesTeste, std::vector<uint16_t>{222}, 2, 0)
+    };
+
+    os.executarMulticore(
+        processos,
+        2,
+        PoliticaEscalonamento::ROUND_ROBIN,
+        2,
+        PoliticaSubstituicao::FIFO
+    );
 
     return 0;
 }
